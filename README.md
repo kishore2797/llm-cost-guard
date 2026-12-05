@@ -1,6 +1,8 @@
 # llm-cost-guard
 
-Zero-dependency **Node.js 24+** library (`node:sqlite`) providing **tiered LLM routing**, **hard monthly USD budget enforcement**, and **bidirectional confidentiality & secret redaction** for production AI agents.
+[![CI](https://github.com/kishore2797/llm-cost-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/kishore2797/llm-cost-guard/actions/workflows/ci.yml)
+
+Zero-dependency **Node.js 24+** library (`node:sqlite`) providing **tiered LLM routing**, **hard monthly USD budget enforcement**, **streaming token metering**, **monthly CSV/JSON spend exports**, and **bidirectional confidentiality & secret redaction** for production AI agents.
 
 ---
 
@@ -46,6 +48,40 @@ const result = await guard.guardedCall({
   callFn: async (cleanPrompt) => await callYourModel(cleanPrompt),
   fallbackFn: async () => "Deterministic local template output ($0)"
 });
+```
+
+---
+
+### v1.1 Streaming Metering & Spend Export
+
+#### Incremental Streaming Token Meter
+`estimateStreamTokens` and `guard.createStreamMeter` buffer character counts across streamed chunks (avoiding per-chunk rounding inflation), redact confidentiality/secret leaks across chunk boundaries, and log final cost once to SQLite via `recordUsage`.
+
+```js
+import { estimateStreamTokens } from "./src/index.mjs";
+
+const estTokens = estimateStreamTokens(["Hello ", { delta: "world!" }]); // -> 3
+
+const meter = guard.createStreamMeter({
+  model: "gpt-4o-mini",
+  purpose: "streamed_answer",
+  prompt: "Explain tiered routing"
+});
+
+for await (const chunk of modelStream) {
+  const progress = meter.push(chunk); // { chunkCount, outputTokens, estimatedCostUsd }
+}
+
+// Finalizes once, redacts output, and records usage to SQLite
+const summary = meter.finalize();
+```
+
+#### Monthly Spend Export (`json` | `csv`)
+Export itemized monthly records, per-purpose breakdowns, and totals for finance reporting or dashboards:
+
+```js
+const jsonReport = guard.exportMonthlyReport({ format: "json", date: new Date() });
+const csvReport = guard.exportMonthlyReport({ format: "csv", date: "2026-12" });
 ```
 
 ### Run Tests
