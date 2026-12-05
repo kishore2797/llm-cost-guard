@@ -1,0 +1,16 @@
+{
+  "name": "llm-cost-guard",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node 24 tiered LLM router, SQLite monthly budget enforcer, and bidirectional confidentiality guardrail for AI agents.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/guard.test.mjs"
+  },
+  "keywords": ["llm", "ai-agents", "cost-optimization", "guardrails", "sqlite", "nodejs"],
+  "author": "Kishore K <kishorek1127@gmail.com>",
+  "license": "MIT"
+}
